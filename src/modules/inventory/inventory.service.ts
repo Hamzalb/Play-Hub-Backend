@@ -6,10 +6,15 @@ import { AppError } from '../../middleware/error';
 import { getIO } from '../../config/socket';
 import { branchRoom } from '../../types';
 
-export async function listProducts(branchId: string, category?: string) {
+export async function listProducts(branchId: string, category?: string, page = 1, limit = 20) {
   const query: Record<string, unknown> = { branchId, isActive: true };
   if (category) query['category'] = category;
-  return Product.find(query).sort({ name: 1 }).lean();
+  const skip = (page - 1) * limit;
+  const [products, total] = await Promise.all([
+    Product.find(query).sort({ name: 1 }).skip(skip).limit(limit).lean(),
+    Product.countDocuments(query),
+  ]);
+  return { products, pagination: { total, page, limit, pages: Math.ceil(total / limit) } };
 }
 
 export async function getProduct(productId: string, branchId: string) {

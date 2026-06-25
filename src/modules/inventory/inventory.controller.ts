@@ -6,7 +6,10 @@ export async function listProducts(req: Request, res: Response, next: NextFuncti
   try {
     const branchId = (req.query['branchId'] as string) ?? req.user!.branchId;
     if (!branchId) return fail(res, 'branchId required', 400);
-    return success(res, await svc.listProducts(branchId, req.query['category'] as string | undefined));
+    const page  = Number(req.query['page']  ?? 1);
+    const limit = Number(req.query['limit'] ?? 20);
+    const { products, pagination } = await svc.listProducts(branchId, req.query['category'] as string | undefined, page, limit);
+    return success(res, products, 200, pagination);
   } catch (err) { next(err); }
 }
 

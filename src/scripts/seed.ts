@@ -126,17 +126,37 @@ async function seed() {
   }
   console.log(`[Seed] Pricing rules: 2 per branch`);
 
-  // ── Subscription plan ─────────────────────────────────────────────────────────
-  await SubscriptionPlan.create({
-    companyId: company._id,
-    name: 'Pro Member',
-    price: 29.99,
-    billingPeriodDays: 30,
-    features: ['10% session discount', '2× loyalty points', 'Priority booking'],
-    loyaltyMultiplier: 2,
-    isActive: true,
-  });
-  console.log(`[Seed] Subscription plan: Pro Member ($29.99/mo)`);
+  // ── Subscription plans ────────────────────────────────────────────────────────
+  await Promise.all([
+    SubscriptionPlan.create({
+      companyId: company._id,
+      name: 'Starter',
+      price: 0,
+      billingPeriodDays: 30,
+      features: ['Access to all zones', 'Booking via counter', 'Basic loyalty points', 'Email receipts'],
+      loyaltyMultiplier: 1,
+      isActive: true,
+    }),
+    SubscriptionPlan.create({
+      companyId: company._id,
+      name: 'Pro Member',
+      price: 29.99,
+      billingPeriodDays: 30,
+      features: ['Online booking portal', '2× loyalty points', 'Priority zone access', '10% session discount', 'Subscription auto-renew'],
+      loyaltyMultiplier: 2,
+      isActive: true,
+    }),
+    SubscriptionPlan.create({
+      companyId: company._id,
+      name: 'VIP',
+      price: 59.99,
+      billingPeriodDays: 30,
+      features: ['All Pro features', '3× loyalty points', 'Exclusive VIP lounge', 'Free monthly session', 'Dedicated support line'],
+      loyaltyMultiplier: 3,
+      isActive: true,
+    }),
+  ]);
+  console.log(`[Seed] Subscription plans: Starter (free), Pro Member ($29.99), VIP ($59.99)`);
 
   console.log('\n[Seed] ✅ Complete!\n');
   await disconnectDB();

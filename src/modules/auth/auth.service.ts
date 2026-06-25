@@ -107,6 +107,30 @@ export async function refresh(refreshToken: string) {
   };
 }
 
+// ─── updateMe ─────────────────────────────────────────────────────────────────
+export async function updateMe(userId: string, dto: { name?: string; email?: string }) {
+  if (dto.email) {
+    const conflict = await User.findOne({ email: dto.email.toLowerCase(), _id: { $ne: userId } });
+    if (conflict) throw new AppError('Email already in use', 409);
+  }
+  const update: Record<string, string> = {};
+  if (dto.name)  update['name']  = dto.name.trim();
+  if (dto.email) update['email'] = dto.email.toLowerCase();
+  const user = await User.findByIdAndUpdate(userId, { $set: update }, { new: true });
+  if (!user) throw new AppError('User not found', 404);
+  return user.toJSON();
+}
+
+// ─── changePassword ───────────────────────────────────────────────────────────
+export async function changePassword(userId: string, dto: { current: string; next: string }) {
+  const user = await User.findById(userId);
+  if (!user) throw new AppError('User not found', 404);
+  const match = await user.comparePassword(dto.current);
+  if (!match) throw new AppError('Current password is incorrect', 400);
+  user.passwordHash = await bcrypt.hash(dto.next, BCRYPT_ROUNDS);
+  await user.save();
+}
+
 // ─── verifyAccessToken ────────────────────────────────────────────────────────
 export function verifyAccessToken(token: string): JWTPayload {
   try {

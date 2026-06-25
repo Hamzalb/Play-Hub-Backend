@@ -66,31 +66,70 @@ export async function subscribe(companyId: string, memberId: string, planId: str
   const plan = await SubscriptionPlan.findOne({ _id: planId, companyId, isActive: true }).lean();
   if (!plan) throw new AppError('Plan not found', 404);
 
-  const startDate = new Date();
-  const endDate = new Date(startDate.getTime() + plan.billingPeriodDays * 24 * 60 * 60 * 1000);
+  const existing = await Subscription.findOne({ memberId, companyId, status: { $in: ['active', 'pending'] } }).lean();
+  if (existing) throw new AppError('Member already has an active or pending subscription', 409);
 
-  // Cancel any existing active subscription
-  await Subscription.updateMany(
-    { memberId, companyId, status: 'active' },
-    { $set: { status: 'cancelled' } }
-  );
-
+  const now = new Date();
   const sub = await Subscription.create({
     companyId,
     memberId: new Types.ObjectId(memberId),
     planId:   new Types.ObjectId(planId),
-    status:   'active',
-    startDate,
-    endDate,
+    status:   'pending',
+    startDate: now,
+    endDate:   now,
   });
   return sub.toObject();
 }
 
+export async function approveSub(companyId: string, subId: string) {
+  const sub = await Subscription.findOne({ _id: subId, companyId, status: 'pending' });
+  if (!sub) throw new AppError('Pending subscription not found', 404);
+
+  const plan = await SubscriptionPlan.findById(sub.planId).lean();
+  if (!plan) throw new AppError('Plan not found', 404);
+
+  const startDate = new Date();
+  const endDate = new Date(startDate.getTime() + plan.billingPeriodDays * 24 * 60 * 60 * 1000);
+
+  await Subscription.updateMany(
+    { memberId: sub.memberId, companyId, status: 'active' },
+    { $set: { status: 'cancelled' } }
+  );
+
+  sub.status = 'active';
+  sub.startDate = startDate;
+  sub.endDate = endDate;
+  await sub.save();
+  return sub.toObject();
+}
+
+export async function listPendingSubs(companyId: string) {
+  return Subscription.find({ companyId, status: 'pending' })
+    .populate('memberId', 'name email')
+    .populate('planId', 'name price billingPeriodDays')
+    .sort({ createdAt: -1 })
+    .lean();
+}
+
+export async function selfSubscribe(companyId: string, userEmail: string, userName: string, planId: string) {
+  const existing = await Member.findOne({ email: userEmail.toLowerCase(), companyId }).lean();
+  const memberId = existing
+    ? existing._id.toString()
+    : (await Member.create({ companyId, name: userName, email: userEmail.toLowerCase() }))._id.toString();
+  return subscribe(companyId, memberId, planId);
+}
+
 export async function getMemberSubscription(memberId: string) {
-  return Subscription.findOne({ memberId, status: 'active' })
+  return Subscription.findOne({ memberId, status: { $in: ['active', 'pending'] } })
     .populate('planId')
     .sort({ createdAt: -1 })
     .lean();
+}
+
+export async function getSelfSubscription(companyId: string, userEmail: string) {
+  const member = await Member.findOne({ email: userEmail.toLowerCase(), companyId }).lean();
+  if (!member) return null;
+  return getMemberSubscription(member._id.toString());
 }
 
 // ─── Loyalty ──────────────────────────────────────────────────────────────────

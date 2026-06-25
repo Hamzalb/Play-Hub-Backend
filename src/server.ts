@@ -19,6 +19,7 @@ import inventoryRoutes from './modules/inventory/inventory.routes';
 import staffRoutes     from './modules/staff/staff.routes';
 import alertRoutes     from './modules/alerts/alerts.routes';
 import reportRoutes    from './modules/reports/reports.routes';
+import zoneRoutes      from './modules/zones/zones.routes';
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -71,6 +72,7 @@ app.use('/inventory', inventoryRoutes);  // Phase 9
 app.use('/staff',     staffRoutes);      // Phase 10
 app.use('/alerts',    alertRoutes);      // Phase 11
 app.use('/reports',   reportRoutes);     // Phase 12
+app.use('/zones',     zoneRoutes);       // Phase 13
 
 // ─── 404 + Error handling ────────────────────────────────────────────────────
 app.use(notFound);

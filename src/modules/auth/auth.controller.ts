@@ -73,3 +73,26 @@ export async function me(req: Request, res: Response, next: NextFunction) {
     next(err);
   }
 }
+
+// PATCH /auth/me
+export async function updateMe(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { name, email } = req.body;
+    const user = await authService.updateMe(req.user!.userId, { name, email });
+    return success(res, user);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /auth/change-password
+export async function changePassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { current, next: newPw } = req.body;
+    if (!current || !newPw || newPw.length < 8) return fail(res, 'Invalid password data', 400);
+    await authService.changePassword(req.user!.userId, { current, next: newPw });
+    return success(res, { message: 'Password updated' });
+  } catch (err) {
+    next(err);
+  }
+}
